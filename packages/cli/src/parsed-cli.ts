@@ -5,7 +5,7 @@ import type {
 } from '@remotion/renderer';
 import type {TypeOfOption} from '@remotion/renderer/client';
 import {BrowserSafeApis} from '@remotion/renderer/client';
-import minimist from 'minimist';
+import minimist from '../vendor/minimist';
 
 const {
 	chromiumFlagsOption,
@@ -37,6 +37,7 @@ const {
 	audioLatencyHintOption,
 	darkModeOption,
 	defaultCodingAgentOption,
+	doubleClickActionOption,
 	defaultEditorOption,
 	defaultPremountInSecondsOption,
 	showDiagnosticsOption,
@@ -96,6 +97,8 @@ const {
 	portOption,
 	propsOption,
 	configOption,
+	browserArgsOption,
+	outputOption,
 	browserOption,
 	sampleRateOption,
 	previewSampleRateOption,
@@ -138,6 +141,9 @@ export type CommandLineOptions = {
 		typeof defaultCodingAgentOption
 	>;
 	[defaultEditorOption.cliFlag]: TypeOfOption<typeof defaultEditorOption>;
+	[doubleClickActionOption.cliFlag]: TypeOfOption<
+		typeof doubleClickActionOption
+	>;
 	[defaultPremountInSecondsOption.cliFlag]: TypeOfOption<
 		typeof defaultPremountInSecondsOption
 	>;
@@ -197,7 +203,7 @@ export type CommandLineOptions = {
 	[publicPathOption.cliFlag]: string;
 	[crfOption.cliFlag]: TypeOfOption<typeof crfOption>;
 	[gopSizeOption.cliFlag]: TypeOfOption<typeof gopSizeOption>;
-	output: string | undefined;
+	[outputOption.cliFlag]: TypeOfOption<typeof outputOption>;
 	[overwriteOption.cliFlag]: TypeOfOption<typeof overwriteOption> | null;
 	png: boolean;
 	[propsOption.cliFlag]: TypeOfOption<typeof propsOption>;
@@ -235,9 +241,9 @@ export type CommandLineOptions = {
 	[glOption.cliFlag]: TypeOfOption<typeof glOption>;
 	[packageManagerOption.cliFlag]: TypeOfOption<typeof packageManagerOption>;
 	[webpackPollOption.cliFlag]: TypeOfOption<typeof webpackPollOption>;
-	[noOpenOption.cliFlag]: TypeOfOption<typeof noOpenOption>;
+	[noOpenOption.cliFlag]: TypeOfOption<typeof noOpenOption> | null;
 	[browserOption.cliFlag]: TypeOfOption<typeof browserOption>;
-	['browser-args']: string;
+	[browserArgsOption.cliFlag]: TypeOfOption<typeof browserArgsOption>;
 	[userAgentOption.cliFlag]: TypeOfOption<typeof userAgentOption>;
 	[outDirOption.cliFlag]: TypeOfOption<typeof outDirOption>;
 	[audioLatencyHintOption.cliFlag]: AudioContextLatencyCategory;
@@ -305,6 +311,7 @@ export const BooleanFlags = [
 	darkModeOption.cliFlag,
 	ignoreCertificateErrorsOption.cliFlag,
 	headlessOption.cliFlag,
+	noOpenOption.cliFlag,
 	keyboardShortcutsOption.cliFlag,
 	canvasTabsOption.cliFlag,
 	interactivityOption.cliFlag,
@@ -347,6 +354,7 @@ export const parsedCli = minimist<CommandLineOptions>(process.argv.slice(2), {
 		[disableWebSecurityOption.cliFlag]: null,
 		[ignoreCertificateErrorsOption.cliFlag]: null,
 		[headlessOption.cliFlag]: null,
+		[noOpenOption.cliFlag]: null,
 		[keyboardShortcutsOption.cliFlag]: null,
 		[canvasTabsOption.cliFlag]: null,
 		[interactivityOption.cliFlag]: null,

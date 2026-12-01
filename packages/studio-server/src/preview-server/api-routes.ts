@@ -23,6 +23,7 @@ import {downloadRemoteAssetHandler} from './routes/download-remote-asset';
 import {duplicateCompositionHandler} from './routes/duplicate-composition';
 import {duplicateEffectHandler} from './routes/duplicate-effect';
 import {duplicateNodesHandler} from './routes/duplicate-nodes';
+import {elementLibraryFaviconHandler} from './routes/element-library-favicon';
 import {findInFileHandler} from './routes/find-in-file';
 import {insertBasicCaptionsHandler} from './routes/insert-basic-captions';
 import {insertCompositionElementHandler} from './routes/insert-composition-element';
@@ -87,6 +88,7 @@ import {updateDefaultPropsHandler} from './routes/update-default-props';
 import {updateEffectKeyframeSettingsHandler} from './routes/update-effect-keyframe-settings';
 import {updateElementInstallTargetHandler} from './routes/update-element-install-target';
 import {updateSequenceKeyframeSettingsHandler} from './routes/update-sequence-keyframe-settings';
+import {updateSequencePropsSubscriptions} from './routes/update-sequence-props-subscription';
 import {handleUpgradeRemotion} from './routes/upgrade-remotion';
 import {wrapNodeHandler} from './routes/wrap-node';
 
@@ -137,6 +139,7 @@ export const allApiRoutes: {
 	'/api/subscribe-to-default-props': subscribeToDefaultProps,
 	'/api/unsubscribe-from-default-props': unsubscribeFromDefaultProps,
 	'/api/subscribe-to-sequence-props': subscribeToSequenceProps,
+	'/api/update-sequence-props-subscription': updateSequencePropsSubscriptions,
 	'/api/unsubscribe-from-sequence-props': unsubscribeFromSequenceProps,
 	'/api/save-sequence-props': saveSequencePropsHandler,
 	'/api/save-effect-props': saveEffectPropsHandler,
@@ -186,6 +189,7 @@ export const allApiRoutes: {
 	'/api/prepare-element-install': prepareElementInstallHandler,
 	'/api/update-element-install-target': updateElementInstallTargetHandler,
 	'/api/download-remote-asset': downloadRemoteAssetHandler,
+	'/api/element-library-favicon': elementLibraryFaviconHandler,
 	'/api/undo': undoHandler,
 	'/api/redo': redoHandler,
 	'/api/log-studio-error': logStudioErrorHandler,

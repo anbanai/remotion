@@ -315,9 +315,9 @@ export const App: React.FC = () => {
 };
 ```
 
-Since <AvailableFrom v="4.0.111" inline />, a `isBuffering` parameter is being passed in the callback which is `true` if the Player is in a [buffer state](/docs/player/buffer-state). [Learn more](/docs/player/buffer-state#possible-states) about the playback states a Player can be in.
+Since v4.0.111, a `isBuffering` parameter is being passed in the callback which is `true` if the Player is in a [buffer state](/docs/player/buffer-state). [Learn more](/docs/player/buffer-state#possible-states) about the playback states a Player can be in.
 
-Since <AvailableFrom v="4.0.111" inline />, you can return `null` in the callback to fall back to the default UI.
+Since v4.0.111, you can return `null` in the callback to fall back to the default UI.
 
 ### `renderFullscreenButton?`<AvailableFrom v="3.2.32" />
 
@@ -469,7 +469,7 @@ Disables React Suspense, which is [useful for writing tests](/docs/testing).
 
 ### `acknowledgeRemotionLicense?`<AvailableFrom v="4.0.253" />
 
-Acknowledge the [Remotion License](/docs/license) to make the console message disappear.
+Acknowledge the [Remotion License](https://remotion.dev/license) to make the console message disappear.
 
 ### `audioLatencyHint?`<AvailableFrom v="4.0.303" />
 
@@ -654,11 +654,13 @@ Gets the volume of the video. The volume is a value between 0 and 1 and is initi
 
 ### `setVolume()`
 
-#### Arguments
+Set the volume of the video.
 
-- `volume`: `number`
+#### `volume`
 
-Set the volume of the video. Must be a value between 0 and 1, otherwise an exception will be thrown.
+_number_
+
+Must be a value between 0 and 1, otherwise an exception will be thrown.
 
 ### `isMuted()`
 
@@ -666,11 +668,13 @@ Returns a boolean specifying whether the video is muted. Also returns `true` if 
 
 ### `seekTo()`
 
-#### Arguments
-
-- `frame`: `number`
-
 Move the position in the video to a specific frame. If the video is playing, it will pause for a brief moment, then start playing again after the seek is completed.
+
+#### `frame`
+
+_number_
+
+The frame to seek to.
 
 ### `isFullscreen()`
 

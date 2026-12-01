@@ -3,6 +3,7 @@ export type {
 	SourceMutationGuard,
 } from './source-file-version';
 export {getConflictingOutputPaths} from './get-conflicting-output-paths';
+export {getOpenTimelineFrameRate} from './get-open-timeline-frame-rate';
 export {
 	getPortableDownloadFilename,
 	validateStudioArtifactFilename,
@@ -70,6 +71,7 @@ export {
 	DuplicateNodesRequest,
 	DuplicateNodesRequestItem,
 	DuplicateNodesResponse,
+	MeasuredCanvasSize,
 	NodeWrapper,
 	UnwrapNodeRequest,
 	UnwrapNodeResponse,
@@ -156,6 +158,7 @@ export {
 	ReorderEffectResponse,
 	ReorderSequencePosition,
 	ReorderSequenceRequest,
+	TrackMoveTiming,
 	ReorderSequenceResponse,
 	RestartStudioRequest,
 	RestartStudioResponse,
@@ -190,6 +193,9 @@ export {
 	UndoResponse,
 	UnsubscribeFromDefaultPropsRequest,
 	UnsubscribeFromFileExistenceRequest,
+	UpdateSequencePropsSubscriptionRequest,
+	SequencePropsSubscriptionUpdate,
+	UpdateSequencePropsSubscriptionBatchRequest,
 	UnsubscribeFromSequencePropsBatchRequest,
 	UnsubscribeFromSequencePropsRequest,
 	UpdateAvailableRequest,

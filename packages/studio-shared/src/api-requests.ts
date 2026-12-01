@@ -210,7 +210,6 @@ type AddRenderRequestDynamicFields =
 			scale: number;
 			logLevel: LogLevel;
 			chromeMode: ChromeMode;
-			licenseKey: string | null;
 	  }
 	| {
 			type: 'sequence';
@@ -535,6 +534,7 @@ export type SubscribeToSequencePropsRequest = {
 export type SubscribeToSequencePropsResponse =
 	| {
 			success: true;
+			sourceVersion?: SourceFileVersion | null;
 			status: CanUpdateSequencePropsResponseTrue;
 			nodePath: SequencePropsSubscriptionKey;
 	  }
@@ -559,6 +559,20 @@ export type UnsubscribeFromSequencePropsRequest = {
 	sequenceKeys: string[];
 	assetKeys: string[];
 	effectKeys: string[][];
+};
+
+export type UpdateSequencePropsSubscriptionRequest = {
+	subscription: UnsubscribeFromSequencePropsRequest;
+	effects: string[][];
+};
+
+export type SequencePropsSubscriptionUpdate = {
+	request: UpdateSequencePropsSubscriptionRequest;
+	result: SubscribeToSequencePropsResponse;
+};
+
+export type UpdateSequencePropsSubscriptionBatchRequest = {
+	requests: UpdateSequencePropsSubscriptionRequest[];
 };
 
 export type UnsubscribeFromSequencePropsBatchRequest = {
@@ -709,7 +723,22 @@ export type SaveMultipleEffectPropsResponse = {
 	results: SaveMultipleEffectPropsResult[];
 };
 
+export type MeasuredCanvasSize = {
+	width: number;
+	height: number;
+	display: 'inline' | 'inline-block' | 'block';
+	verticalAlign: string | null;
+};
+
 export type AddEffectRequest = {
+	wrapInHtmlInCanvas: {
+		compositionId: string;
+		measuredSize: MeasuredCanvasSize | null;
+		from: number;
+		durationInFrames: number;
+		trimBefore: number;
+	} | null;
+	sequenceProps?: UpdateSequencePropsSubscriptionRequest[];
 	fileName: string;
 	sequenceNodePath: SequencePropsSubscriptionKey;
 	effectName: string;
@@ -720,6 +749,7 @@ export type AddEffectRequest = {
 
 export type AddEffectResponse =
 	| {
+			sequenceProps?: SequencePropsSubscriptionUpdate[];
 			success: true;
 			nodePathMutation: SequenceNodePathMutation;
 			insertedEffect: {
@@ -734,15 +764,17 @@ export type AddEffectResponse =
 	  };
 
 export type ReorderEffectRequest = {
+	sequenceProps?: UpdateSequencePropsSubscriptionRequest[];
 	fileName: string;
 	sequenceNodePath: SequencePropsSubscriptionKey;
-	fromIndex: number;
+	fromIndices: readonly number[];
 	toIndex: number;
 	clientId: string;
 };
 
 export type ReorderEffectResponse =
 	| {
+			sequenceProps?: SequencePropsSubscriptionUpdate[];
 			success: true;
 			nodePathMutation: SequenceNodePathMutation | null;
 	  }
@@ -753,6 +785,7 @@ export type ReorderEffectResponse =
 	  };
 
 export type DuplicateEffectRequestItem = {
+	sequenceProps?: UpdateSequencePropsSubscriptionRequest[];
 	fileName: string;
 	sequenceNodePath: SequencePropsSubscriptionKey;
 	effectIndex: number;
@@ -762,6 +795,7 @@ export type DuplicateEffectRequest = DuplicateEffectRequestItem[];
 
 export type DuplicateEffectResponse =
 	| {
+			sequenceProps?: SequencePropsSubscriptionUpdate[];
 			success: true;
 			nodePathMutation: SequenceNodePathMutation;
 			duplicatedEffects: {
@@ -778,13 +812,23 @@ export type DuplicateEffectResponse =
 
 export type ReorderSequencePosition = 'before' | 'after';
 
+export type TrackMoveTiming = {
+	from: number;
+	durationInFrames: number;
+	playbackRate: number;
+	trimBefore: number;
+	name: string;
+};
+
 export type ReorderSequenceRequest = {
 	fileName: string;
 	sourceNodePaths: SequencePropsSubscriptionKey[];
 	targetNodePath: SequencePropsSubscriptionKey;
-	position: ReorderSequencePosition;
 	clientId: string;
-};
+} & (
+	| {position: ReorderSequencePosition}
+	| {position: 'inside'; timings: TrackMoveTiming[]}
+);
 
 export type ReorderSequenceResponse =
 	| {
@@ -983,6 +1027,7 @@ export type BatchUpdateKeyframeSettingsResponse = {
 };
 
 type BaseDeleteEffectRequestItem = {
+	sequenceProps?: UpdateSequencePropsSubscriptionRequest[];
 	fileName: string;
 	sequenceNodePath: SequencePropsSubscriptionKey;
 };
@@ -1000,6 +1045,7 @@ export type DeleteEffectRequest = DeleteEffectRequestItem[];
 
 export type DeleteEffectResponse =
 	| {
+			sequenceProps?: SequencePropsSubscriptionUpdate[];
 			success: true;
 			nodePathMutation: SequenceNodePathMutation | null;
 	  }
@@ -1081,8 +1127,7 @@ export type WrapNodeRequest = {
 	compositionId: string;
 	nodePath: SequenceNodePath;
 	wrapper: NodeWrapper | null;
-	width: number | null;
-	height: number | null;
+	measuredSize: MeasuredCanvasSize | null;
 	timing: {
 		from: number;
 		durationInFrames: number;
@@ -1094,7 +1139,7 @@ export type WrapNodeResponse =
 	| {
 			success: true;
 			canWrap: boolean;
-			canWrapHtmlInCanvas: boolean;
+			canvasWrapBlocker: 'nested' | 'unknown-dimensions' | null;
 			nodePathMutation: SequenceNodePathMutation | null;
 	  }
 	| {success: false; reason: string; stack: string};
@@ -1193,6 +1238,16 @@ export type InsertBasicCaptionsRequest = {
 	fileName: string;
 	nodePath: SequenceNodePath;
 	durationInFrames: number | null;
+	composition: {
+		fileName: string;
+		existingCompositionIds: readonly string[];
+		metadata: {
+			width: number;
+			height: number;
+			fps: number;
+			durationInFrames: number;
+		};
+	} | null;
 	captions: {
 		text: string;
 		startMs: number;
@@ -1240,6 +1295,10 @@ export type RestorePrerenderedSceneResponse =
 	| {success: false; reason: string; stack: string};
 
 export type InsertableCompositionElement =
+	| {
+			type: 'track';
+			position: null;
+	  }
 	| {
 			type: 'text';
 			text: string;
@@ -1299,6 +1358,10 @@ export type InsertCompositionElementRequest = {
 	compositionId: string;
 	element: InsertableCompositionElement;
 	from: number | null;
+	track: {
+		targetNodePath: SequencePropsSubscriptionKey;
+		durationInFrames: number;
+	} | null;
 };
 
 export type InsertCompositionElementResponse =
@@ -1555,6 +1618,17 @@ export type ConfigValue =
 
 export type ConfigUpdate =
 	| {
+			setter: 'addElementLibrary';
+			type: 'update';
+			previousUrl: string;
+			value: {url: string; displayName: string | null};
+	  }
+	| {
+			setter: 'addElementLibrary';
+			type: 'reorder';
+			value: string[];
+	  }
+	| {
 			setter: string;
 			type: 'delete';
 			value?: string;
@@ -1570,7 +1644,7 @@ export type UpdateConfigRequest = {
 	updates: ConfigUpdate[];
 };
 export type UpdateConfigResponse =
-	| {success: true}
+	| {success: true; sourceVersion: SourceFileVersion | null}
 	| {success: false; reason: string};
 
 export type GetDefaultEditorInfoRequest = {
@@ -1627,9 +1701,12 @@ export type InstallPackageRequest = {
 };
 export type InstallPackageResponse = {};
 
-export type UndoRequest = {};
+export type UndoRequest = {
+	sequenceProps?: UpdateSequencePropsSubscriptionRequest[];
+};
 export type UndoResponse =
 	| {
+			sequenceProps?: SequencePropsSubscriptionUpdate[];
 			success: true;
 			nodePathMutation: SequenceNodePathMutation | null;
 			route: string | null;
@@ -1639,9 +1716,12 @@ export type UndoResponse =
 			reason: string;
 	  };
 
-export type RedoRequest = {};
+export type RedoRequest = {
+	sequenceProps?: UpdateSequencePropsSubscriptionRequest[];
+};
 export type RedoResponse =
 	| {
+			sequenceProps?: SequencePropsSubscriptionUpdate[];
 			success: true;
 			nodePathMutation: SequenceNodePathMutation | null;
 			route: string | null;
@@ -1659,7 +1739,7 @@ export type LogStudioErrorRequest = {
 };
 export type LogStudioErrorResponse = {};
 
-// When adding a route, also update the Browser Studio parity checklist:
+// When adding a route, also update the remotion.new parity checklist:
 // https://github.com/remotion-dev/remotion/issues/9807
 export const studioOperations = {
 	'/api/shared-memory-capture-support': new StudioOperation<
@@ -1747,6 +1827,10 @@ export const studioOperations = {
 	>({mutatesSource: false}),
 	'/api/subscribe-to-sequence-props': new StudioOperation<
 		SubscribeToSequencePropsBatchRequest,
+		SubscribeToSequencePropsBatchResponse
+	>({mutatesSource: false}),
+	'/api/update-sequence-props-subscription': new StudioOperation<
+		UpdateSequencePropsSubscriptionBatchRequest,
 		SubscribeToSequencePropsBatchResponse
 	>({mutatesSource: false}),
 	'/api/unsubscribe-from-sequence-props': new StudioOperation<
@@ -1992,6 +2076,10 @@ export const studioOperations = {
 	'/api/update-config': new StudioOperation<
 		UpdateConfigRequest,
 		UpdateConfigResponse
+	>({mutatesSource: false}),
+	'/api/element-library-favicon': new StudioOperation<
+		{url: string},
+		{head: string; url: string} | null
 	>({mutatesSource: false}),
 	'/api/install-package': new StudioOperation<
 		InstallPackageRequest,

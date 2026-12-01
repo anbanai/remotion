@@ -76,7 +76,7 @@ test('consumes an initial Element payload only once', () => {
 	expect(operations.consumeInitialElement()).toBe(null);
 });
 
-test('adds a Solid to the blank Browser Studio project', () => {
+test('adds a Solid to the blank remotion.new project', () => {
 	const project = createBlankTemplateProject();
 	const updated = insertSolid(project);
 	const composition = updated.files['/project/src/Composition.tsx'];
@@ -184,6 +184,7 @@ export const MyComponent = () => <AbsoluteFill>Existing</AbsoluteFill>;
 	});
 
 	const result = await operations.insertCompositionElement({
+		track: null,
 		compositionFile: 'src/index.tsx',
 		compositionId: 'MyComp',
 		from: null,
@@ -292,6 +293,7 @@ export const Root = () => <Composition id="MyComp" component={Component} duratio
 
 	events.length = 0;
 	const result = await operations.insertCompositionElement({
+		track: null,
 		compositionFile: fileName,
 		compositionId: 'MyComp',
 		from: null,
@@ -340,16 +342,25 @@ export const Root = () => <Composition id="MyComp" component={Component} duratio
 
 test('splits video audio and inserts captions with remappings and undo', async () => {
 	const fileName = '/project/src/Composition.tsx';
+	const registrationFile = '/project/src/Root.tsx';
+	const registrationSource = `import {Composition} from 'remotion';
+import {Component} from './Composition';
+export const Root = () => <Composition id="Main" component={Component} width={1280} height={720} fps={30} durationInFrames={90} />;`;
 	const initialSource = `import {Video} from '@remotion/media';
-export const Component = () => <Video src="video.mp4" from={10} durationInFrames={20} volume={0.5} style={{opacity: 0.5}} />;`;
+import {Punch} from './Punch';
+export const Component = () => <Punch><Video src="video.mp4" from={10} durationInFrames={20} volume={0.5} style={{opacity: 0.5}} /></Punch>;`;
 	let currentProject: VirtualProject = {
 		rootDir: '/project',
 		entryPoint: '/project/src/index.tsx',
 		files: {
 			'/project/src/index.tsx': `import {registerRoot} from 'remotion';
-import {Root} from './Composition';
+import {Root} from './Root';
 registerRoot(Root);`,
 			[fileName]: initialSource,
+			[registrationFile]: registrationSource,
+			'/project/src/Punch.tsx': `import {Interactive} from 'remotion';
+const PunchInner = ({children}) => <div>{children}</div>;
+export const Punch = Interactive.create({Component: PunchInner, layout: 'none'});`,
 		},
 	};
 	const operations = createBrowserStudioOperations({
@@ -366,8 +377,8 @@ registerRoot(Root);`,
 	operations.subscribeToEvent((event) => events.push(event));
 	const subscription = await operations.subscribeToSequenceProps({
 		fileName: 'src/Composition.tsx',
-		line: 2,
-		column: 31,
+		line: 3,
+		column: 38,
 		nodePath: null,
 		componentIdentity: 'dev.remotion.media.Video',
 		keys: ['from', 'durationInFrames'],
@@ -415,6 +426,11 @@ registerRoot(Root);`,
 		fileName: 'src/Composition.tsx',
 		nodePath: subscription.nodePath.nodePath,
 		durationInFrames: 20,
+		composition: {
+			fileName: registrationFile,
+			existingCompositionIds: ['Main', 'CaptionedVideo'],
+			metadata: {width: 1280, height: 720, fps: 30, durationInFrames: 120},
+		},
 		captions: [
 			{
 				text: ' Hello',
@@ -439,6 +455,15 @@ registerRoot(Root);`,
 		'<BasicCaptions captions={[',
 	);
 	expect(currentProject.files[fileName]).toContain("text: ' Hello'");
+	expect(currentProject.files[fileName]).toContain(
+		'const CaptionedVideo = Interactive.create({',
+	);
+	expect(currentProject.files[fileName]).toContain(
+		'export const CaptionedVideo',
+	);
+	expect(currentProject.files[registrationFile].replace(/\s+/g, ' ')).toContain(
+		'<Composition id="CaptionedVideo2" component={CaptionedVideo} durationInFrames={120} fps={30} width={1280} height={720} />',
+	);
 	expect(events).toContainEqual({
 		type: 'sequence-node-paths-remapped',
 		mutation: captionsResult.nodePathMutation,
@@ -473,6 +498,11 @@ registerRoot(Root);`,
 		fileName: 'src/Composition.tsx',
 		nodePath: currentSubscription.nodePath.nodePath,
 		durationInFrames: 20,
+		composition: {
+			fileName: registrationFile,
+			existingCompositionIds: ['Main', 'CaptionedVideo', 'CaptionedVideo2'],
+			metadata: {width: 1280, height: 720, fps: 30, durationInFrames: 120},
+		},
 		captions: [
 			{
 				text: ' Again',
@@ -501,6 +531,7 @@ registerRoot(Root);`,
 	).toHaveLength(1);
 	expect((await operations.undo()).success).toBe(true);
 	expect(currentProject.files[fileName]).toBe(initialSource);
+	expect(currentProject.files[registrationFile]).toBe(registrationSource);
 	expect(
 		currentProject.files['/project/src/basic-captions.element.tsx'],
 	).toBeUndefined();
@@ -521,6 +552,7 @@ test('reports invalid timeline Solid input without changing the project', async 
 	});
 
 	const result = await operations.insertCompositionElement({
+		track: null,
 		compositionFile: '/project/src/Composition.tsx',
 		compositionId: 'MyComp',
 		from: 1.5,
@@ -997,9 +1029,9 @@ const makeOperationsForProject = (project: VirtualProject) => {
 test('wraps JSX as an undoable virtual project mutation', async () => {
 	const fileName = '/project/src/Composition.tsx';
 	const compositionId = 'MyComp';
-	const initialContents = `import {AbsoluteFill} from 'remotion';
+	const initialContents = `import {Sequence} from 'remotion';
 
-export const Component = () => <AbsoluteFill><div /></AbsoluteFill>;`;
+export const Component = ({portrait}: {portrait: boolean}) => <Sequence width={portrait ? 1080 : 960} height={portrait ? 960 : 1080}><div /></Sequence>;`;
 	const project: VirtualProject = {
 		rootDir: '/project',
 		entryPoint: fileName,
@@ -1007,19 +1039,18 @@ export const Component = () => <AbsoluteFill><div /></AbsoluteFill>;`;
 	};
 	const {operations, getProject} = makeOperationsForProject(project);
 	const nodePath = getNodes({project, filePath: fileName}).find(
-		({tagName}) => tagName === 'AbsoluteFill',
+		({tagName}) => tagName === 'Sequence',
 	)?.nodePath;
 	if (!nodePath) {
-		throw new Error('Expected an AbsoluteFill node');
+		throw new Error('Expected a Sequence node');
 	}
 
 	const result = await operations.wrapNode({
 		fileName,
 		compositionId,
 		nodePath,
-		wrapper: 'Sequence',
-		width: null,
-		height: null,
+		wrapper: 'HtmlInCanvasMotionBlur',
+		measuredSize: null,
 		timing: null,
 	});
 	expect(result).toMatchObject({
@@ -1029,17 +1060,19 @@ export const Component = () => <AbsoluteFill><div /></AbsoluteFill>;`;
 				compositionId,
 				absolutePath: fileName,
 				nodePath: getNodes({project: getProject(), filePath: fileName}).find(
-					({tagName}) => tagName === 'Sequence',
+					({tagName}) => tagName === 'HtmlInCanvasMotionBlur',
 				)?.nodePath,
 			},
 		},
 	});
-	expect(getProject().files[fileName]).toContain('<Sequence>');
-	expect(getProject().files[fileName]).toContain('<AbsoluteFill>');
+	expect(getProject().files[fileName]).toContain('@remotion/motion-blur');
+	const wrapped = getProject().files[fileName];
+	expect(wrapped.match(/width=\{portrait \? 1080 : 960\}/g)).toHaveLength(2);
+	expect(wrapped.match(/height=\{portrait \? 960 : 1080\}/g)).toHaveLength(2);
 	expect(await operations.undo()).toMatchObject({success: true});
 	expect(getProject().files[fileName]).toBe(initialContents);
 	expect(await operations.redo()).toMatchObject({success: true});
-	expect(getProject().files[fileName]).toContain('<Sequence>');
+	expect(getProject().files[fileName]).toBe(wrapped);
 });
 
 test('duplicates a JSX sequence as an undoable project mutation', async () => {
@@ -1480,7 +1513,7 @@ test('renames a composition by resolving the file from the composition id', asyn
 	);
 });
 
-test('updates composition metadata in Browser Studio', async () => {
+test('updates composition metadata in remotion.new', async () => {
 	const {operations, getProject} = makeOperationsForProject(
 		createBlankTemplateProject(),
 	);
@@ -1649,7 +1682,7 @@ test('imports a Canvas Capture as an interactive composition', async () => {
 	);
 });
 
-test('creates, renames and deletes a folder in Browser Studio', async () => {
+test('creates, renames and deletes a folder in remotion.new', async () => {
 	const {operations, getProject} = makeOperationsForProject(
 		createBlankTemplateProject(),
 	);
@@ -2091,13 +2124,7 @@ export const Comp = () => (
 			events.filter((event) => event.type === 'sequence-node-paths-remapped'),
 		).toEqual([{type: 'sequence-node-paths-remapped', mutation}]);
 		expect(sourceMutationIds.at(-1)).toBe(mutation.mutationId);
-		expect(
-			events.some(
-				(event) =>
-					event.type === 'sequence-props-updated' ||
-					event.type === 'lost-node-path',
-			),
-		).toBe(false);
+		expect(events.some((event) => event.type === 'lost-node-path')).toBe(false);
 		const remapping = mutation.files
 			.find((file) => file.absolutePath === fileName)
 			?.remappings.find(
@@ -2119,6 +2146,7 @@ export const Comp = () => (
 
 	const {effects} = operations;
 	const addResult = await effects.addEffect({
+		wrapInHtmlInCanvas: null,
 		fileName: 'src/Comp.tsx',
 		sequenceNodePath,
 		effectName: 'tint',
@@ -2168,9 +2196,22 @@ export const Comp = () => (
 	);
 
 	const reorderResult = await effects.reorderEffect({
+		sequenceProps: [
+			{
+				subscription: {
+					fileName: 'src/Comp.tsx',
+					nodePath: subscription.nodePath,
+					clientId: 'browser-studio',
+					sequenceKeys: [],
+					assetKeys: [],
+					effectKeys: [['amount'], ['amount']],
+				},
+				effects: [['color'], ['amount'], ['amount'], ['amount']],
+			},
+		],
 		fileName: 'src/Comp.tsx',
 		sequenceNodePath,
-		fromIndex: 3,
+		fromIndices: [3],
 		toIndex: 0,
 		clientId: 'browser-studio',
 	});
@@ -2183,13 +2224,46 @@ export const Comp = () => (
 		currentProject.files[fileName].indexOf('brightness({'),
 	);
 
+	const metadata = reorderResult.sequenceProps?.[0].result;
+	expect(metadata).toMatchObject({
+		success: true,
+		status: {
+			effects: [
+				{
+					canUpdate: true,
+					effectIndex: 0,
+					callee: 'tint',
+					props: {color: {status: 'static', codeValue: 'red'}},
+				},
+				{
+					canUpdate: true,
+					effectIndex: 1,
+					callee: 'brightness',
+					props: {amount: {status: 'static', codeValue: 1}},
+				},
+				{
+					canUpdate: true,
+					effectIndex: 2,
+					callee: 'brightness',
+					props: {amount: {status: 'static', codeValue: 1}},
+				},
+				{
+					canUpdate: true,
+					effectIndex: 3,
+					callee: 'contrast',
+					props: {amount: {status: 'static', codeValue: 2}},
+				},
+			],
+		},
+	});
+
 	const beforeNoopReorder = currentProject;
 	const changesBeforeNoopReorder = sourceMutationIds.length;
 	expect(
 		await effects.reorderEffect({
 			fileName: 'src/Comp.tsx',
 			sequenceNodePath,
-			fromIndex: 0,
+			fromIndices: [0],
 			toIndex: 0,
 			clientId: 'browser-studio',
 		}),
@@ -2218,6 +2292,21 @@ export const Comp = () => (
 		props: {amount: {status: 'static', codeValue: 0.5}},
 	});
 	expect(currentProject.files[fileName]).toContain('amount: 0.5');
+	const updated = events.findLast(
+		(event) => event.type === 'sequence-props-updated',
+	);
+	expect(updated).toMatchObject({
+		type: 'sequence-props-updated',
+		nodePath: {effectKeys: [['color'], ['amount'], ['amount'], ['amount']]},
+		result: {
+			effects: [
+				{callee: 'tint'},
+				{callee: 'brightness', props: {amount: {codeValue: 0.5}}},
+				{callee: 'brightness'},
+				{callee: 'contrast'},
+			],
+		},
+	});
 
 	const multipleEditResult = await effects.saveMultipleEffectProps({
 		edits: [
@@ -2387,6 +2476,7 @@ export const Comp = () => (
 	});
 	expect(
 		await effects.addEffect({
+			wrapInHtmlInCanvas: null,
 			fileName: 'src/Comp.tsx',
 			sequenceNodePath,
 			effectName: 'unsafe',

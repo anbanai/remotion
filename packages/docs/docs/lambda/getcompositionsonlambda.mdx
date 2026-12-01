@@ -127,6 +127,14 @@ Logs of the Lambda function can be read in CloudWatch.
 
 <Options id="offthreadvideo-cache-size-in-bytes" />
 
+### `forcePathStyle?`<AvailableFrom v="4.0.202" />
+
+Passes `forcePathStyle` to the AWS S3 client.
+
+### `requestHandler?`<AvailableFrom v="4.0.315" />
+
+A custom AWS SDK request handler, for example to use a [proxy](/docs/lambda/proxy).
+
 ### ~~`dumpBrowserLogs?`~~
 
 :::info Deprecated
@@ -169,4 +177,4 @@ For serverless functions, use the [light client](/docs/lambda/light-client).
 ## See also
 
 - [Source code for this function](https://github.com/remotion-dev/remotion/blob/main/packages/lambda-client/src/get-compositions-on-lambda.ts)
-- [getCompositions()](/docs/renderer/get-compositions)
+- [`getCompositions()`](/docs/renderer/get-compositions)
