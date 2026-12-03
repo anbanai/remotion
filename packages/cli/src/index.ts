@@ -121,11 +121,11 @@ const runCli = async (
 
 	try {
 		if (command === 'bundle') {
-			await bundleCommand(remotionRoot, args, logLevel);
+			await bundleCommand(remotionRoot, args, logLevel, commandLine);
 		} else if (command === 'compositions') {
-			await listCompositionsCommand(remotionRoot, args, logLevel);
+			await listCompositionsCommand(remotionRoot, args, logLevel, commandLine);
 		} else if (isStudio) {
-			await studioCommand(remotionRoot, args, logLevel);
+			await studioCommand(remotionRoot, args, logLevel, commandLine);
 		} else if (command === 'lambda') {
 			await lambdaCommand(remotionRoot, args, logLevel);
 		} else if (command === 'cloudrun') {
@@ -189,7 +189,7 @@ const runCli = async (
 		} else if (command === VERSIONS_COMMAND) {
 			await versionsCommand(remotionRoot, logLevel);
 		} else if (command === BROWSER_COMMAND) {
-			await browserCommand(args, logLevel);
+			await browserCommand(args, logLevel, commandLine);
 		} else if (command === ELEMENTS_COMMAND) {
 			await elementsCommand({
 				remotionRoot,

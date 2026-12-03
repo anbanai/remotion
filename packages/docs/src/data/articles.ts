@@ -135,6 +135,15 @@ export const articles = [
 		slug: 'agents/kimi-code-plugin',
 	},
 	{
+		id: 'agents/mcp',
+		title: 'Remotion MCP server',
+		relativePath: 'docs/agents/mcp.mdx',
+		compId: 'articles-docs-agents-mcp',
+		crumb: 'Agents',
+		noAi: false,
+		slug: 'agents/mcp',
+	},
+	{
 		id: 'agents/plugins',
 		title: 'Plugins',
 		relativePath: 'docs/agents/plugins.mdx',
@@ -205,15 +214,6 @@ export const articles = [
 		crumb: 'AI',
 		noAi: false,
 		slug: 'ai/generate',
-	},
-	{
-		id: 'ai/mcp',
-		title: "Remotion's Model Context Protocol (shut down)",
-		relativePath: 'docs/ai/mcp.mdx',
-		compId: 'articles-docs-ai-mcp',
-		crumb: 'AI',
-		noAi: false,
-		slug: 'ai/mcp',
 	},
 	{
 		id: 'angular',
@@ -4283,6 +4283,15 @@ export const articles = [
 		crumb: '@remotion/effects',
 		noAi: false,
 		slug: 'effects/region-blur',
+	},
+	{
+		id: 'effects/repeating-linear-gradient',
+		title: 'repeatingLinearGradient()',
+		relativePath: 'effects/repeating-linear-gradient.mdx',
+		compId: 'articles-effects-repeating-linear-gradient',
+		crumb: '@remotion/effects',
+		noAi: false,
+		slug: 'effects/repeating-linear-gradient',
 	},
 	{
 		id: 'effects/rings',

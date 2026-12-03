@@ -2,6 +2,12 @@ import {routes, type VercelConfig} from '@vercel/config/v1';
 import {getTransformedRoutes} from '@vercel/routing-utils';
 
 const accountOrigin = 'https://www.remotion.pro';
+const apexHost = {type: 'host' as const, value: 'remotion\\.dev'};
+const mcpPaths = [
+	'/mcp',
+	'/.well-known/oauth-protected-resource/mcp',
+	'/.well-known/oauth-authorization-server',
+];
 const accountHosts = [
 	{
 		type: 'host' as const,
@@ -27,6 +33,7 @@ const accountPaths = [
 	'/magic-link',
 	'/change-email',
 	'/api/:path*',
+	...mcpPaths,
 ];
 
 const browserStudioIsolationHeaders = [
@@ -114,6 +121,11 @@ const siteConfig: VercelConfig = {
 		]),
 	],
 	rewrites: [
+		...mcpPaths.map((source) => ({
+			source,
+			destination: `${accountOrigin}${source}`,
+			has: [apexHost],
+		})),
 		{
 			source: '/portal-sitemap.xml',
 			destination: `${accountOrigin}/sitemap.xml`,
@@ -167,6 +179,13 @@ const siteConfig: VercelConfig = {
 		})),
 	],
 	redirects: [
+		// Keep the MCP resource on its original host so clients preserve their
+		// Authorization header. The apex project domain must serve this deployment.
+		routes.redirect(
+			'/:path((?!mcp/?$|\\.well-known/oauth-protected-resource/mcp/?$|\\.well-known/oauth-authorization-server/?$).*)',
+			'https://www.remotion.dev/:path',
+			{permanent: true, has: [apexHost]},
+		),
 		...accountPaths
 			.filter((source) => source !== '/pricing')
 			.map((source) => {
@@ -505,50 +524,38 @@ const siteConfig: VercelConfig = {
 		routes.redirect('/links', 'https://linktr.ee/remotion', {
 			permanent: false,
 		}),
-		routes.redirect(
-			'/contributing',
-			'https://www.remotion.dev/docs/contributing',
-			{permanent: false},
-		),
-		routes.redirect('/resources', 'https://www.remotion.dev/docs/resources', {
+		routes.redirect('/contributing', '/docs/contributing', {permanent: false}),
+		routes.redirect('/resources', '/docs/resources', {
 			permanent: false,
 		}),
-		routes.redirect('/rive', 'https://www.remotion.dev/docs/rive', {
+		routes.redirect('/rive', '/docs/rive', {
 			permanent: false,
 		}),
-		routes.redirect('/zod-types', 'https://www.remotion.dev/docs/zod-types', {
+		routes.redirect('/zod-types', '/docs/zod-types', {
 			permanent: false,
 		}),
-		routes.redirect('/cloudrun', 'https://www.remotion.dev/docs/cloudrun', {
+		routes.redirect('/cloudrun', '/docs/cloudrun', {
 			permanent: false,
 		}),
-		routes.redirect(
-			'/layout-utils',
-			'https://www.remotion.dev/docs/layout-utils',
-			{permanent: false},
-		),
-		routes.redirect(
-			'/animation-utils',
-			'https://www.remotion.dev/docs/animation-utils',
-			{permanent: false},
-		),
-		routes.redirect('/get-help', 'https://www.remotion.dev/docs/get-help', {
+		routes.redirect('/layout-utils', '/docs/layout-utils', {permanent: false}),
+		routes.redirect('/animation-utils', '/docs/animation-utils', {
 			permanent: false,
 		}),
-		routes.redirect('/help', 'https://www.remotion.dev/docs/get-help', {
+		routes.redirect('/get-help', '/docs/get-help', {
 			permanent: false,
 		}),
-		routes.redirect(
-			'/ask-in-public',
-			'https://www.remotion.dev/docs/ask-in-public',
-			{permanent: false},
-		),
-		routes.redirect('/native', 'https://remotion.dev/docs/react-native', {
+		routes.redirect('/help', '/docs/get-help', {
+			permanent: false,
+		}),
+		routes.redirect('/ask-in-public', '/docs/ask-in-public', {
+			permanent: false,
+		}),
+		routes.redirect('/native', '/docs/react-native', {
 			permanent: false,
 		}),
 		routes.redirect(
 			'/docs/parametrized-rendering',
-			'https://www.remotion.dev/docs/parameterized-rendering',
+			'/docs/parameterized-rendering',
 			{permanent: false},
 		),
 		routes.redirect(
@@ -797,7 +804,13 @@ export const config = {
 							type: 'request.headers',
 							op: 'set',
 							target: {key: 'x-remotion-public-origin'},
-							args: 'https://www.remotion.dev',
+							args: route.has?.some(
+								(condition) =>
+									condition.type === 'host' &&
+									condition.value === apexHost.value,
+							)
+								? 'https://remotion.dev'
+								: 'https://www.remotion.dev',
 						},
 					],
 				}
