@@ -116,9 +116,27 @@ const {
 	preferLosslessOption,
 	enableLambdaInsights,
 	askAIOption,
+	compositionIdOption,
+	rootFileOption,
+	dryRunOption,
+	elementSlugOption,
+	elementLibraryDisplayNameOption,
+	yesOption,
+	installedWhisperModelsOption,
 }: typeof BrowserSafeApis.options = BrowserSafeApis.options;
 
 export type CommandLineOptions = {
+	[compositionIdOption.cliFlag]: TypeOfOption<typeof compositionIdOption>;
+	[rootFileOption.cliFlag]: TypeOfOption<typeof rootFileOption>;
+	[dryRunOption.cliFlag]: TypeOfOption<typeof dryRunOption>;
+	[elementSlugOption.cliFlag]: TypeOfOption<typeof elementSlugOption>;
+	[elementLibraryDisplayNameOption.cliFlag]: TypeOfOption<
+		typeof elementLibraryDisplayNameOption
+	>;
+	[yesOption.cliFlag]: TypeOfOption<typeof yesOption>;
+	[installedWhisperModelsOption.cliFlag]: TypeOfOption<
+		typeof installedWhisperModelsOption
+	>;
 	[binariesDirectoryOption.cliFlag]: TypeOfOption<
 		typeof binariesDirectoryOption
 	>;
@@ -315,6 +333,10 @@ export type CommandLineOptions = {
 	[askAIOption.cliFlag]: TypeOfOption<typeof askAIOption> | null;
 };
 
+export const StringFlags = [
+	outDirOption.cliFlag,
+] satisfies (keyof CommandLineOptions)[];
+
 export const BooleanFlags = [
 	preservePitchOnPlaybackOption.cliFlag,
 	showDiagnosticsOption.cliFlag,
@@ -416,6 +438,7 @@ let parsedCli: (CommandLineOptions & {_: string[]}) | null = null;
 export const getParsedCli = (): CommandLineOptions & {_: string[]} => {
 	parsedCli ??= minimist<CommandLineOptions>(process.argv.slice(2), {
 		boolean: BooleanFlags,
+		string: StringFlags,
 		default: booleanDefaults,
 	});
 	return parsedCli;

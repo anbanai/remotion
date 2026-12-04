@@ -26,10 +26,50 @@ const bundlingFlags = [
 	'public-dir',
 	'bundle-cache',
 	'rspack',
-	'disable-ask-ai',
-	'disable-keyboard-shortcuts',
 	'quiet',
 ] as const;
+
+const studioToggleFlags = [
+	'disable-ask-ai',
+	'disable-keyboard-shortcuts',
+] as const;
+
+const studioPreviewFlags = [
+	'audio-latency-hint',
+	...studioToggleFlags,
+] as const;
+
+export const isIgnoredFlagValue = (
+	command: string,
+	flag: string,
+	value: string,
+) => {
+	if (
+		command === 'canvas-capture import' ||
+		command === 'open-timeline import'
+	) {
+		return (
+			(flag === 'yes' || flag === 'y') &&
+			(value === 'true' || value === 'false')
+		);
+	}
+
+	if (!['render', 'still', 'compositions', 'benchmark'].includes(command)) {
+		return false;
+	}
+
+	if (flag === 'audio-latency-hint') {
+		return (
+			command !== 'benchmark' &&
+			['interactive', 'balanced', 'playback'].includes(value)
+		);
+	}
+
+	return (
+		studioToggleFlags.some((toggle) => flag === toggle) &&
+		(value === 'true' || value === 'false')
+	);
+};
 
 const compositionsFlags = [
 	'props',
@@ -126,13 +166,68 @@ const studioFlags = [
 	'preview-sample-rate',
 	'prores-bits-per-macroblock',
 	'disable-git-source',
-	'audio-latency-hint',
+	...studioPreviewFlags,
 	'license-key',
 	...bundlingFlags,
 	...renderDefaultFlags,
 ] as const;
 
+const configAndLogFlags = ['config', 'log'] as const;
+
+const compositionImportFlags = [
+	'composition',
+	'root-file',
+	'dry-run',
+	'width',
+	'height',
+	'fps',
+	'public-dir',
+	'package-manager',
+	...configAndLogFlags,
+] as const;
+
 export const commandFlags = {
+	help: [],
+	versions: configAndLogFlags,
+	gpu: [
+		...configAndLogFlags,
+		'gl',
+		'chrome-mode',
+		'browser-executable',
+		'user-agent',
+		'disable-web-security',
+		'ignore-certificate-errors',
+		'chromium-flags',
+		'chromium-features',
+		'chromium-blink-features',
+		'enable-multiprocess-on-linux',
+		'timeout',
+		'disable-headless',
+		'dark-mode',
+		'quiet',
+	],
+	'elements use': [
+		'element',
+		'composition',
+		'overwrite',
+		'yes',
+		'dry-run',
+		'public-dir',
+		'package-manager',
+		...configAndLogFlags,
+	],
+	'elements add-library': ['display-name', ...configAndLogFlags],
+	'canvas-capture import': compositionImportFlags,
+	'open-timeline import': [
+		...compositionImportFlags,
+		'media-dir',
+		'binaries-directory',
+	],
+	'whisper ls': ['installed', ...configAndLogFlags],
+	'whisper install': [...configAndLogFlags, 'quiet'],
+	'whisper rm': configAndLogFlags,
+	'whisper rmall': ['yes', ...configAndLogFlags],
+	'whisper help': configAndLogFlags,
 	'browser ensure': [
 		'browser-executable',
 		'chrome-mode',
@@ -142,12 +237,12 @@ export const commandFlags = {
 	],
 	studio: studioFlags,
 	preview: studioFlags,
-	compositions: [...compositionsFlags, 'audio-latency-hint'],
+	compositions: compositionsFlags,
 	bundle: [
 		'out-dir',
 		'public-path',
 		'disable-git-source',
-		'audio-latency-hint',
+		...studioPreviewFlags,
 		'license-key',
 		...bundlingFlags,
 		...renderDefaultFlags,
@@ -158,22 +253,20 @@ export const commandFlags = {
 		'image-sequence-pattern',
 		...videoFlags,
 		...sharedFlags,
-		'audio-latency-hint',
 		'repro',
 		'license-key',
 		'public-license-key',
 		'is-production',
 		'separate-audio-to',
 	],
-	still: [
-		'frame',
-		'output',
+	still: ['frame', 'output', ...sharedFlags, 'license-key', 'is-production'],
+	benchmark: [
+		'runs',
+		'concurrencies',
+		'sequence',
+		...videoFlags,
 		...sharedFlags,
-		'audio-latency-hint',
-		'license-key',
-		'is-production',
 	],
-	benchmark: ['runs', 'concurrencies', ...videoFlags, ...sharedFlags],
 } as const satisfies Record<string, readonly (keyof CommandLineOptions)[]>;
 
 export type CommandLineFor<
