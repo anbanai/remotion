@@ -92,6 +92,8 @@ import {
 	CrosswarpTransitionDocThumb,
 	DissolveTransitionDoc,
 	DissolveTransitionDocThumb,
+	DreamyZoomTransitionDoc,
+	DreamyZoomTransitionDocThumb,
 	FilmBurnTransitionDoc,
 	FilmBurnTransitionDocThumb,
 	HtmlInCanvasComplexText,
@@ -290,6 +292,7 @@ import {LayoutNoneOutlines} from './LayoutNoneOutlines';
 import {LightLeakExample} from './LightLeak';
 import {LightLeakAnimatedSize} from './LightLeak/AnimatedSize';
 import {LoopDisplayTestComp} from './LoopDisplayTest';
+import {LutsExample, lutsExampleDuration} from './Luts';
 import {MacCursorsExample} from './MacCursors';
 import {MediaTimelineTestbed} from './MediaTimelineTestbed';
 import {MixBlendMode} from './MixBlendMode/MixBlendMode';
@@ -1450,6 +1453,22 @@ export const Index: React.FC = () => {
 					<Composition
 						id="zoom-blur-transition-doc-thumb"
 						component={ZoomBlurTransitionDocThumb}
+						fps={30}
+						height={280}
+						width={540}
+						durationInFrames={60}
+					/>
+					<Composition
+						id="dreamy-zoom-transition-doc"
+						component={DreamyZoomTransitionDoc}
+						fps={30}
+						height={1080}
+						width={1920}
+						durationInFrames={90}
+					/>
+					<Composition
+						id="dreamy-zoom-transition-doc-thumb"
+						component={DreamyZoomTransitionDocThumb}
 						fps={30}
 						height={280}
 						width={540}
@@ -3108,6 +3127,14 @@ export const Index: React.FC = () => {
 				height={1080}
 				fps={30}
 				durationInFrames={120}
+			/>
+			<Composition
+				id="luts"
+				component={LutsExample}
+				width={1280}
+				height={720}
+				fps={30}
+				durationInFrames={lutsExampleDuration}
 			/>
 			<Composition
 				id="sfx"
