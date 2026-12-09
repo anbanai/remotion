@@ -37,7 +37,7 @@ import {
 import {
 	applyCanvasOutlineTranslateDelta,
 	canvasTranslateFieldKey,
-	clearCanvasOutlineDragOverrides,
+	clearCanvasOutlineOptimisticValues,
 	createCanvasOutlineTranslateSession,
 	getCanvasOutlineNudgeDeltas,
 	getCanvasOutlineNudgeDirection,
@@ -120,7 +120,7 @@ const getOverlayTranslateTarget = ({
 
 	const nodePath = registeredNodePathInfo.sequenceSubscriptionKey;
 	const runtimeValues = controls.runtimeValues.getSnapshot();
-	// Overrides can switch enum variants, which decides whether translate is active.
+	// Optimistic values can switch enum variants, which decides whether translate is active.
 	const {merged} = Internals.computeEffectiveSchemaValuesDotNotation({
 		schema: controls.schema,
 		currentValue: runtimeValues,
@@ -461,7 +461,7 @@ const ActiveCanvasOutlines = React.memo(
 				),
 			[runtimeControls, runtimeSnapshots],
 		);
-		// Overrides move and crop the elements; deriving the targets from them
+		// Optimistic values move and crop the elements; deriving the targets from them
 		// re-measures the outlines after each preview.
 		const targets = useMemo(
 			() =>
@@ -477,21 +477,23 @@ const ActiveCanvasOutlines = React.memo(
 					const values = target.sequence.controls
 						? (valuesByStore.get(target.sequence.controls.runtimeValues) ?? {})
 						: {};
-					const overrides =
+					const optimisticValues =
 						target.registeredNodePathInfo === null
 							? {}
 							: getDragOverrides(
 									target.registeredNodePathInfo.sequenceSubscriptionKey,
 								);
 					const cropValue = (key: string) => {
-						const override = Internals.resolveDragOverrideValue({
-							dragOverrideValue: overrides[key],
+						const optimisticValue = Internals.resolveDragOverrideValue({
+							dragOverrideValue: optimisticValues[key],
 							frame:
 								(frame - target.keyframeDisplayOffset) *
 								target.keyframePlaybackRate,
 						});
 						const value =
-							override.type === 'resolved' ? override.value : values[key];
+							optimisticValue.type === 'resolved'
+								? optimisticValue.value
+								: values[key];
 						return typeof value === 'number' && Number.isFinite(value)
 							? value
 							: 0;
@@ -553,12 +555,12 @@ export const CanvasOutlineOverlay = React.memo(
 	({
 		controller,
 		resolveSequenceNodePathInfo,
-		onSequencePropsChange,
+		onChangeCommitted,
 		getSequencePropStatuses,
 	}: {
 		readonly controller: CanvasController;
 		readonly resolveSequenceNodePathInfo: CanvasSequenceNodePathResolver;
-		readonly onSequencePropsChange: CanvasSequencePropsChangeHandler | null;
+		readonly onChangeCommitted: CanvasSequencePropsChangeHandler | null;
 		readonly getSequencePropStatuses: CanvasSequencePropStatusResolver | null;
 	}) => {
 		const containerRef = useRef<SVGSVGElement | null>(null);
@@ -662,7 +664,7 @@ export const CanvasOutlineOverlay = React.memo(
 		// keep a stable editing object.
 		const latestRef = useRef({
 			selectableOutlines,
-			onSequencePropsChange,
+			onChangeCommitted,
 			getSequencePropStatuses,
 			compositionWidth,
 			compositionHeight,
@@ -671,7 +673,7 @@ export const CanvasOutlineOverlay = React.memo(
 		useLayoutEffect(() => {
 			latestRef.current = {
 				selectableOutlines,
-				onSequencePropsChange,
+				onChangeCommitted,
 				getSequencePropStatuses,
 				compositionWidth,
 				compositionHeight,
@@ -682,21 +684,21 @@ export const CanvasOutlineOverlay = React.memo(
 			compositionWidth,
 			getDragOverrides,
 			getSequencePropStatuses,
-			onSequencePropsChange,
+			onChangeCommitted,
 			selectableOutlines,
 		]);
 		const measuredRef = useRef<MeasuredOutlines>({
 			targets: [],
 			outlinesByKey: new Map(),
 		});
-		const editingEnabled = onSequencePropsChange !== null;
+		const editingEnabled = onChangeCommitted !== null;
 		const editing = useMemo((): OverlayEditing => {
-			const getLatestDragOverrides: GetDragOverrides = (nodePath) =>
+			const getLatestOptimisticValues: GetDragOverrides = (nodePath) =>
 				latestRef.current.getDragOverrides(nodePath);
 			const getTranslateTarget = (selectableOutline: CanvasSelectableOutline) =>
 				getOverlayTranslateTarget({
 					selectableOutline,
-					getDragOverrides: getLatestDragOverrides,
+					getDragOverrides: getLatestOptimisticValues,
 					getPropStatuses: latestRef.current.getSequencePropStatuses,
 					frame: getCurrentFrame(),
 				});
@@ -709,7 +711,7 @@ export const CanvasOutlineOverlay = React.memo(
 				enabled: editingEnabled,
 				getScale,
 				getCurrentFrame,
-				getDragOverrides: getLatestDragOverrides,
+				getDragOverrides: getLatestOptimisticValues,
 				setDragOverrides,
 				clearDragOverrides,
 				getTranslateTarget,
@@ -768,9 +770,9 @@ export const CanvasOutlineOverlay = React.memo(
 				},
 				onSnapPointsChange: setSnapPoints,
 				commitChanges: (changes, session) => {
-					const handler = latestRef.current.onSequencePropsChange;
+					const handler = latestRef.current.onChangeCommitted;
 					if (handler === null) {
-						clearCanvasOutlineDragOverrides({
+						clearCanvasOutlineOptimisticValues({
 							clearDragOverrides,
 							dragStates: session.dragStates,
 						});
@@ -806,7 +808,7 @@ export const CanvasOutlineOverlay = React.memo(
 				lastValues: session.lastValues,
 			});
 			if (changes.length === 0) {
-				clearCanvasOutlineDragOverrides({
+				clearCanvasOutlineOptimisticValues({
 					clearDragOverrides,
 					dragStates: session.dragStates,
 				});
